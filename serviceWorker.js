@@ -49,6 +49,17 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     // Skip cross-origin requests, like those for Google Analytics.
     if (event.request.url.startsWith(self.location.origin)) {
+        // date.txt cambia en cada deploy: red primero, caché solo si no hay conexión.
+        if (new URL(event.request.url).pathname.endsWith('/date.txt')) {
+            event.respondWith(
+                caches.open(RUNTIME).then(cache => {
+                    return fetch(event.request).then(response => {
+                        return cache.put(event.request, response.clone()).then(() => response);
+                    }).catch(() => cache.match(event.request));
+                })
+            );
+            return;
+        }
         event.respondWith(
             caches.match(event.request, {ignoreSearch:true}).then(cachedResponse => {
                 if (cachedResponse) {
